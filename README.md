@@ -79,9 +79,10 @@ overhead pass. Consecutive passes are about 94 minutes apart, which is one orbit
 
 - [x] Print each pass's duration in minutes
 - [x] Let the user enter the minimum elevation
-- [ ] Compute elevation directly from satellite position vectors and the observer's
+- [x] Compute elevation directly from satellite position vectors and the observer's
       latitude and longitude, instead of reading precomputed elevations
+- [ ] Model the Earth as an ellipsoid (WGS84) instead of a sphere for more accurate elevations      
 - [ ] Propagate the orbit from a TLE using SGP4, so the program works end to end
       from published orbital data
 - [ ] Restructure as a `PassFinder` class that processes one sample at a time,
-      with unit tests
+      with unit tests0

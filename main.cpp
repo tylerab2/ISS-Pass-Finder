@@ -8,10 +8,8 @@ struct Sample {
     string date;       // like 2019-06-05
     string time;       // like 08:15:00
     double elevation;  // degrees above the horizon
-    
 };
 
-int increment;
 bool inPass = false;
 string currentPass;
 double passHighestElevation;
@@ -30,7 +28,6 @@ int main() {
     vector<Sample> samples;
     string date, time;
     double elevation;
-    
     double minElevation;
     cout << "Please input the minimum elevation the ISS needs to be at for it to be counted as a pass: ";
     cin >> minElevation;
