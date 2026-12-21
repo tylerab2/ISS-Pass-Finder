@@ -16,18 +16,22 @@ The highest elevation is: 60.28
 Pass start: 12:56:00
 Pass end: 12:59:30
 Max elevation in pass: 14.76
+Pass duration: 3.5 min
 
 Pass start: 14:31:00
 Pass end: 14:37:00
 Max elevation in pass: 28.18
+Pass duration: 6 min
 
 Pass start: 21:07:00
 Pass end: 21:08:00
 Max elevation in pass: 10.23
+Pass duration: 1 min
 
 Pass start: 22:41:30
 Pass end: 22:48:00
 Max elevation in pass: 60.28
+Pass duration: 6.5 min
 ```
 
 ## How to run
@@ -73,7 +77,7 @@ overhead pass. Consecutive passes are about 94 minutes apart, which is one orbit
 
 ## Roadmap
 
-- [ ] Print each pass's duration in minutes
+- [x] Print each pass's duration in minutes
 - [ ] Let the user enter the minimum elevation
 - [ ] Compute elevation directly from satellite position vectors and the observer's
       latitude and longitude, instead of reading precomputed elevations

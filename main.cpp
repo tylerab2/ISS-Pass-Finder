@@ -15,10 +15,11 @@ int increment;
 bool inPass = false;
 string currentPass;
 double passHighestElevation;
+double SamplesInPass;
 
 
 int main() {
-    
+
     // Open the file. Works like cin, but reads from the file instead of the keyboard.
     ifstream file("iss_elevations.txt");
     if (!file) {
@@ -62,18 +63,23 @@ int main() {
             inPass = true;
             currentPass = samples[i].time;
             passHighestElevation = samples[i].elevation; 
+            SamplesInPass++;
         }
         else if (samples[i].elevation >= 10 && inPass)
         {
+            SamplesInPass++;
             if (samples[i].elevation > passHighestElevation) {
                 passHighestElevation = samples[i].elevation;
+                
             }
         }
         else if (samples[i].elevation < 10 && inPass) {
             cout << "Pass start: " << currentPass << endl;
             cout << "Pass end: " << samples[i].time << endl;
-            cout << "Max elevation in pass: " << passHighestElevation << endl << endl;
+            cout << "Max elevation in pass: " << passHighestElevation << endl;
+            cout << "Pass duration: " << SamplesInPass * 30 / 60 << " min" << endl << endl;
             inPass = false;
+            SamplesInPass = 0;
         };
     }
     return 0;
