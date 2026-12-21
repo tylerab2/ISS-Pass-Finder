@@ -16,7 +16,7 @@ bool inPass = false;
 string currentPass;
 double passHighestElevation;
 double SamplesInPass;
-
+int passCounter;
 
 int main() {
 
@@ -30,6 +30,14 @@ int main() {
     vector<Sample> samples;
     string date, time;
     double elevation;
+    
+    double minElevation;
+    cout << "Please input the minimum elevation the ISS needs to be at for it to be counted as a pass: ";
+    cin >> minElevation;
+    if (minElevation < 0 || minElevation > 90){
+        cout << "Minimum Elevation can't be negative or over 90 degrees" << endl;
+        return 1;
+    };
 
     // Same as cin >> date >> time >> elevation, once per line.
     // The loop stops by itself when the file runs out.
@@ -59,13 +67,13 @@ int main() {
     cout << "The highest elevation is: " << maxElevation << endl;
 
     for (size_t i = 0; i < samples.size(); i++) {
-        if (samples[i].elevation >= 10 && !inPass) {
+        if (samples[i].elevation >= minElevation && !inPass) {
             inPass = true;
             currentPass = samples[i].time;
             passHighestElevation = samples[i].elevation; 
             SamplesInPass++;
         }
-        else if (samples[i].elevation >= 10 && inPass)
+        else if (samples[i].elevation >= minElevation && inPass)
         {
             SamplesInPass++;
             if (samples[i].elevation > passHighestElevation) {
@@ -73,14 +81,19 @@ int main() {
                 
             }
         }
-        else if (samples[i].elevation < 10 && inPass) {
+        else if (samples[i].elevation < minElevation && inPass) {
             cout << "Pass start: " << currentPass << endl;
             cout << "Pass end: " << samples[i].time << endl;
             cout << "Max elevation in pass: " << passHighestElevation << endl;
             cout << "Pass duration: " << SamplesInPass * 30 / 60 << " min" << endl << endl;
             inPass = false;
             SamplesInPass = 0;
-        };
+            passCounter++;
+        }
     }
+    if (passCounter == 0) {
+        cout << "No passes were found" << endl;
+    }
+
     return 0;
 }

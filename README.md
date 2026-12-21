@@ -78,7 +78,7 @@ overhead pass. Consecutive passes are about 94 minutes apart, which is one orbit
 ## Roadmap
 
 - [x] Print each pass's duration in minutes
-- [ ] Let the user enter the minimum elevation
+- [x] Let the user enter the minimum elevation
 - [ ] Compute elevation directly from satellite position vectors and the observer's
       latitude and longitude, instead of reading precomputed elevations
 - [ ] Propagate the orbit from a TLE using SGP4, so the program works end to end
