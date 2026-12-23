@@ -1,18 +1,14 @@
 #include <iostream>
 #include <string>
-#include <vector>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <numbers>
+#include "PassFinder.h"
 
 using namespace std;
 
-bool inPass = false;
-string currentPass;
-double passHighestElevation;
-double SamplesInPass;
-int passCounter;
+
 
 struct Sample {
 string date;
@@ -33,7 +29,7 @@ int main () {
     double pi = numbers::pi;
     double lat = 27.64 * pi / 180;
     double lon = -80.40 * pi / 180;
-    double equatorRadius = 6378.1237;
+    double equatorRadius = 6378.137;
     double e2 = 0.00669437999;
     double N;
 
@@ -50,8 +46,6 @@ int main () {
     double py = N * uy;
     double pz = N * (1 - e2) * uz;
 
-    
-    cout << fixed << setprecision(3);
 
     ifstream file("iss_positions.txt");
     if (!file) {
@@ -59,7 +53,6 @@ int main () {
         return 1;
     }
 
-    vector<Sample> samples;
     string date, time;
     double x, y, z;
     //sample ISS line of sight
@@ -71,6 +64,12 @@ int main () {
         cout << "Minimum Elevation can't be negative or over 90 degrees" << endl;
         return 1;
     }
+
+    PassFinder finder(minElevation);
+
+    cout << fixed << setprecision(2);
+
+    int passCounter = 0;  
 
     while(file >> date >> time >> x >> y >> z) {
         //read sample data
@@ -93,40 +92,23 @@ int main () {
         a.dotProduct = a.rx * ux + a.ry * uy + a.rz * uz;
         a.elevation = asin(a.dotProduct/a.Range) * (180/pi);
 
-        samples.push_back(a);
-
-    }
-
-     cout << fixed << setprecision(2);
-
-
-    for (size_t i = 0; i < samples.size(); i++) {
-        if (samples[i].elevation >= minElevation && !inPass) {
-            inPass = true;
-            currentPass = samples[i].time;
-            passHighestElevation = samples[i].elevation; 
-            SamplesInPass++;
-        }
-        else if (samples[i].elevation >= minElevation && inPass)
-        {
-            SamplesInPass++;
-            if (samples[i].elevation > passHighestElevation) {
-                passHighestElevation = samples[i].elevation;   
-            }
-        }
-        else if (samples[i].elevation < minElevation && inPass) {
-            cout << "Pass start: " << currentPass << endl;
-            cout << "Pass end: " << samples[i].time << endl;
-            cout << "Max elevation in pass: " << passHighestElevation << endl;
-            cout << "Pass duration: " << SamplesInPass * 30 / 60 << " min" << endl << endl;
-            inPass = false;
-            SamplesInPass = 0;
+        if(finder.addSample(a.time, a.elevation)) {
+            Pass p = finder.getLastPass();
+            cout << "Pass start: " << p.start << endl;
+            cout << "Pass end: " << p.end << endl;
+            cout << "Max elevation in pass: " << p.maxElevation << endl;
+            cout << "Pass duration: " << p.minutes << " min" << endl << endl;
             passCounter++;
         }
+
     }
+
+
     if (passCounter == 0) {
         cout << "No passes were found" << endl;
     }
+
+   
 
 
 

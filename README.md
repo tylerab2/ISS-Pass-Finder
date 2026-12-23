@@ -9,9 +9,12 @@ There are two versions:
 | Program | Input | What it does |
 | --- | --- | --- |
 | `main.cpp` | `iss_elevations.txt` | Finds passes from elevations that are already calculated |
-| `compute_elevations.cpp` | `iss_positions.txt` | Calculates each elevation from the ISS's raw x, y, z position, then finds the passes |
+| `compute_elevations.cpp` | `iss_positions.txt` | Calculates each elevation from the ISS's raw x, y, z position, then finds the passes using the `PassFinder` class |
 
-Both files cover the same 24 hours, June 5–6, 2019 (Eastern time), with one sample
+`PassFinder.h` and `PassFinder.cpp` hold the pass-finding class, and
+`test_pass_finder.cpp` holds its unit tests.
+
+Both data files cover the same 24 hours, June 5–6, 2019 (Eastern time), with one sample
 every 30 seconds. The data was generated from a real ISS orbital element set using the
 SGP4 orbit model.
 
@@ -48,21 +51,30 @@ Keep the `.txt` data files in the same folder as the code. `compute_elevations.c
 needs a compiler that supports C++20.
 
 ```
-g++ -Wall -std=c++20 compute_elevations.cpp -o elevations
+g++ -Wall -std=c++20 compute_elevations.cpp PassFinder.cpp -o elevations
 ./elevations          # Windows PowerShell: .\elevations
 
 g++ -Wall main.cpp -o main
 ./main                # Windows PowerShell: .\main
 ```
 
-Each program asks for a minimum elevation from 0 to 90 degrees. 10 is a good default.
+To run the unit tests:
+
+```
+g++ -Wall -std=c++20 test_pass_finder.cpp PassFinder.cpp -o tests
+./tests               # Windows PowerShell: .\tests
+```
+
+`main.cpp` and `compute_elevations.cpp` both ask for a minimum elevation from 0 to 90 degrees. 10 is a good default.
 
 ## How it works
 
 ### 1. Read the data
 
 Each line is a date, a time, and either an elevation in degrees or an x, y, z position
-in kilometers. Every line is stored as a `Sample` struct in a `std::vector<Sample>`.
+in kilometers, stored in a `Sample` struct. `main.cpp` keeps every sample in a
+`std::vector<Sample>`. `compute_elevations.cpp` handles one sample at a time, so it
+doesn't need to keep them all in memory.
 
 Positions are measured from the center of the Earth, on axes that rotate with it:
 x points to 0° latitude, 0° longitude; y to 0° latitude, 90° East; z to the North Pole.
@@ -95,11 +107,27 @@ Each sample is compared against that state:
 | --- | --- | --- | --- |
 | yes | no | pass started | save start time, start tracking max elevation |
 | yes | yes | still in the pass | update max elevation |
-| no | yes | pass ended | print start, end, max and duration; reset |
+| no | yes | pass ended | report start, end, max and duration; reset |
 | no | no | nothing happening | none |
 
 Times are accurate to the 30-second sample spacing. The end time is the first sample
 back below the minimum.
+
+In `compute_elevations.cpp`, this logic lives in the `PassFinder` class. `addSample()`
+takes one time and elevation and returns `true` when a pass has just ended, and
+`getLastPass()` returns that pass. The class does no printing or file reading, so it can
+be tested on its own and could run on live data.
+
+## Tests
+
+`test_pass_finder.cpp` feeds `PassFinder` made-up elevations with a 10° minimum:
+
+| Elevations | Checks that |
+| --- | --- |
+| 5, 12, 20, 15, 5 | one pass is found with the right start, end, max and duration |
+| 1, 5, 9, 3 | no pass is reported when the ISS stays below the minimum |
+| 5, 10, 5 | exactly 10° counts as a pass |
+| 5, 50, 5, 20, 5 | the max resets between passes |
 
 ## Why 10°?
 
@@ -136,7 +164,8 @@ plus a little extra, because the Earth rotates while the ISS goes around.
       latitude and longitude, instead of reading precomputed elevations
 - [x] Model the Earth as an ellipsoid (WGS84) instead of a sphere for more accurate
       elevations
-- [ ] Restructure as a `PassFinder` class that processes one sample at a time,
+- [x] Restructure as a `PassFinder` class that processes one sample at a time,
       with unit tests
+- [ ] Report a pass that is still in progress when the data ends
 - [ ] Propagate the orbit from a TLE using SGP4, so the program works end to end
       from published orbital data
