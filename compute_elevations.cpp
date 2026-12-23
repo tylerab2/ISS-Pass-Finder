@@ -33,19 +33,24 @@ int main () {
     double pi = numbers::pi;
     double lat = 27.64 * pi / 180;
     double lon = -80.40 * pi / 180;
-    double EarthRadius = 6371;
+    double equatorRadius = 6378.1237;
+    double e2 = 0.00669437999;
+    double N;
 
     //up direction
     double ux = cos(lat) * cos(lon);
     double uy = cos(lat) * sin(lon);
     double uz = sin(lat);
 
+    //calculate N
+    N = equatorRadius / sqrt(1 - e2 * uz * uz);
+
     //position up scaled by earths radius
-    double px = EarthRadius * ux;
-    double py = EarthRadius * uy;
-    double pz = EarthRadius * uz;
+    double px = N * ux;
+    double py = N * uy;
+    double pz = N * (1 - e2) * uz;
 
-
+    
     cout << fixed << setprecision(3);
 
     ifstream file("iss_positions.txt");

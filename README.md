@@ -1,79 +1,132 @@
 # ISS Pass Finder
 
-A C++ console program that reads 24 hours of International Space Station tracking data
-and finds every **pass**, meaning each time the ISS rises above 10° over the horizon
-from a location on the ground.
+C++ console programs that take 24 hours of International Space Station tracking data
+and find every **pass**, meaning each time the ISS rises above a minimum elevation
+over the horizon, as seen from Vero Beach, Florida (27.64° N, 80.40° W).
 
-The data is the ISS's elevation above the horizon as seen from Vero Beach, Florida
-(27.64° N, 80.40° W), sampled every 30 seconds over June 5–6, 2019 (Eastern time).
-It was generated from a real ISS orbital element set using the SGP4 orbit model.
+There are two versions:
+
+| Program | Input | What it does |
+| --- | --- | --- |
+| `main.cpp` | `iss_elevations.txt` | Finds passes from elevations that are already calculated |
+| `compute_elevations.cpp` | `iss_positions.txt` | Calculates each elevation from the ISS's raw x, y, z position, then finds the passes |
+
+Both files cover the same 24 hours, June 5–6, 2019 (Eastern time), with one sample
+every 30 seconds. The data was generated from a real ISS orbital element set using the
+SGP4 orbit model.
 
 ## Example output
 
+From `compute_elevations.cpp`:
+
 ```
-There are: 2881 samples.
-The highest elevation is: 60.28
+Please input the minimum elevation the ISS needs to be at for it to be counted as a pass: 10
 Pass start: 12:56:00
 Pass end: 12:59:30
 Max elevation in pass: 14.76
-Pass duration: 3.5 min
+Pass duration: 3.50 min
 
 Pass start: 14:31:00
 Pass end: 14:37:00
 Max elevation in pass: 28.18
-Pass duration: 6 min
+Pass duration: 6.00 min
 
 Pass start: 21:07:00
 Pass end: 21:08:00
 Max elevation in pass: 10.23
-Pass duration: 1 min
+Pass duration: 1.00 min
 
 Pass start: 22:41:30
 Pass end: 22:48:00
 Max elevation in pass: 60.28
-Pass duration: 6.5 min
+Pass duration: 6.50 min
 ```
 
 ## How to run
 
-Keep `iss_elevations.txt` in the same folder as `main.cpp`, then:
+Keep the `.txt` data files in the same folder as the code. `compute_elevations.cpp`
+needs a compiler that supports C++20.
 
 ```
+g++ -Wall -std=c++20 compute_elevations.cpp -o elevations
+./elevations          # Windows PowerShell: .\elevations
+
 g++ -Wall main.cpp -o main
-./main          # Windows PowerShell: .\main.exe
+./main                # Windows PowerShell: .\main
 ```
+
+Each program asks for a minimum elevation from 0 to 90 degrees. 10 is a good default.
 
 ## How it works
 
-1. **Read the data.** Each line of `iss_elevations.txt` is a date, a time and an
-   elevation in degrees. Every line is stored as a `Sample` struct in a
-   `std::vector<Sample>`.
-2. **Find the highest elevation** in the whole data set with a single pass through
-   the vector.
-3. **Detect passes with a state machine.** A `bool inPass` remembers whether the ISS
-   is currently above 10°. Each sample is compared against that state:
+### 1. Read the data
 
-| Elevation ≥ 10°? | Already in a pass? | Meaning | Action |
+Each line is a date, a time, and either an elevation in degrees or an x, y, z position
+in kilometers. Every line is stored as a `Sample` struct in a `std::vector<Sample>`.
+
+Positions are measured from the center of the Earth, on axes that rotate with it:
+x points to 0° latitude, 0° longitude; y to 0° latitude, 90° East; z to the North Pole.
+
+### 2. Calculate the elevation (`compute_elevations.cpp`)
+
+1. **Find the observer's "up" direction** from their latitude and longitude:
+
+   ```
+   u = (cos(lat) cos(lon), cos(lat) sin(lon), sin(lat))
+   ```
+
+2. **Find the observer's position** on the WGS84 ellipsoid, the Earth model GPS uses,
+   where `a` = 6378.137 km and `e2` = 0.00669437999:
+
+   ```
+   N = a / sqrt(1 - e2 * sin(lat)^2)
+   p = (N * ux, N * uy, N * (1 - e2) * uz)
+   ```
+
+3. **Find the line of sight** from the observer to the ISS: `r = iss - p`
+4. **Compare it with "up"** using the dot product: `elevation = asin((r · u) / |r|)`
+
+### 3. Detect passes with a state machine
+
+A `bool inPass` remembers whether the ISS is currently above the minimum elevation.
+Each sample is compared against that state:
+
+| Above minimum? | Already in a pass? | Meaning | Action |
 | --- | --- | --- | --- |
 | yes | no | pass started | save start time, start tracking max elevation |
 | yes | yes | still in the pass | update max elevation |
-| no | yes | pass ended | print start, end and max; reset |
+| no | yes | pass ended | print start, end, max and duration; reset |
 | no | no | nothing happening | none |
 
 Times are accurate to the 30-second sample spacing. The end time is the first sample
-back below 10°.
+back below the minimum.
 
-### Why 10°?
+## Why 10°?
 
 Anything above 0° is technically above the horizon, but trees, buildings and haze
 usually block the sky below about 10°, so 10° is a common cutoff for a usable pass.
 
-### Sanity check
+## Why an ellipsoid?
 
-The longest pass lasts 6.5 minutes. That matches the geometry: from 420 km up, the ISS
-is above 10° only while the point beneath it is within about 1,390 km of the observer,
-and it crosses that 2,780 km circle at about 7.2 km/s, roughly 6.4 minutes for an
-overhead pass. Consecutive passes are about 94 minutes apart, which is one orbit.
+The first version treated the Earth as a sphere with a radius of 6371 km. The Earth
+bulges at the equator, so that put the observer about 18 km from their true position.
+
+| Pass start | Max elevation, sphere | Max elevation, WGS84 | Precomputed data |
+| --- | --- | --- | --- |
+| 12:56:00 | 14.76° | 14.76° | 14.76° |
+| 14:31:00 | 28.82° | 28.18° | 28.18° |
+| 21:07:00 | 10.42° | 10.23° | 10.23° |
+| 22:41:30 | 58.94° | 60.28° | 60.28° |
+
+## Sanity check
+
+The longest pass lasts 6.5 minutes, which matches the geometry. From 420 km up, the ISS
+is above 10° only while the point beneath it is within about 1,390 km of the observer.
+It crosses that 2,780 km circle at about 7.2 km/s, which takes roughly 6.4 minutes for
+an overhead pass.
+
+Back-to-back passes start about 95 minutes apart. That is one orbit (about 93 minutes)
+plus a little extra, because the Earth rotates while the ISS goes around.
 
 ## Roadmap
 
@@ -81,8 +134,9 @@ overhead pass. Consecutive passes are about 94 minutes apart, which is one orbit
 - [x] Let the user enter the minimum elevation
 - [x] Compute elevation directly from satellite position vectors and the observer's
       latitude and longitude, instead of reading precomputed elevations
-- [ ] Model the Earth as an ellipsoid (WGS84) instead of a sphere for more accurate elevations      
+- [x] Model the Earth as an ellipsoid (WGS84) instead of a sphere for more accurate
+      elevations
+- [ ] Restructure as a `PassFinder` class that processes one sample at a time,
+      with unit tests
 - [ ] Propagate the orbit from a TLE using SGP4, so the program works end to end
       from published orbital data
-- [ ] Restructure as a `PassFinder` class that processes one sample at a time,
-      with unit tests0
