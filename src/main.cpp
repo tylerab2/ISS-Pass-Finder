@@ -19,7 +19,7 @@ int passCounter;
 int main() {
 
     // Open the file. Works like cin, but reads from the file instead of the keyboard.
-    ifstream file("iss_elevations.txt");
+    ifstream file("data/iss_elevations.txt");
     if (!file) {
         cout << "Couldn't open iss_elevations.txt. Is it in the right folder?" << endl;
         return 1;

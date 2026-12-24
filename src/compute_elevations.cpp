@@ -54,7 +54,7 @@ int main () {
     double pz = N * (1 - e2) * uz;
 
 
-    ifstream file("iss_positions.txt");
+    ifstream file("data/iss_positions.txt");
     if (!file) {
         cout << "Couldn't open iss_positions.txt. Is it in the right folder?" << endl;
         return 1;
