@@ -16,13 +16,14 @@ bool PassFinder::addSample(string time, double elevation) {
         passStart = time;
         passMax = elevation;
         samplesInPass = 1;
+        lastTime = time;
     }
     // 2. above cutoff and already in a pass: update it
     else if (cutoff <= elevation && inPass == true) {
         if (elevation > passMax) {
             passMax = elevation;
         }
-
+        lastTime = time;
         samplesInPass++;
     }
     // 3. below cutoff and in a pass: fill in lastPass, reset, return true
@@ -39,6 +40,21 @@ bool PassFinder::addSample(string time, double elevation) {
 }
 
 Pass PassFinder::getLastPass() {
-    inPass = false;
     return lastPass;
+}
+
+bool PassFinder::finish() {
+    if (!inPass) {
+        return false;
+    }
+
+    lastPass.start = passStart;
+    lastPass.end = lastTime;
+    lastPass.maxElevation = passMax;
+    lastPass.minutes = samplesInPass * 30 / 60.0;
+    inPass = false;
+    samplesInPass = 0;
+
+    return true;
+
 }

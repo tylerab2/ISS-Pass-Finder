@@ -19,12 +19,13 @@ public:
 
     Pass getLastPass();
 
+    bool finish();
+
 private:
     double cutoff;            // minimum elevation the user picked
     bool inPass = false;
-    string passStart;
+    string passStart, lastTime;
     double passMax = 0;
     int samplesInPass = 0;
     Pass lastPass;            // the last finished pass
-
 };
