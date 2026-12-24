@@ -128,6 +128,7 @@ be tested on its own and could run on live data.
 | 1, 5, 9, 3 | no pass is reported when the ISS stays below the minimum |
 | 5, 10, 5 | exactly 10° counts as a pass |
 | 5, 50, 5, 20, 5 | the max resets between passes |
+| 5, 12, 20, then no more data | a pass still in progress when the data ends is reported |
 
 ## Why 10°?
 
@@ -166,6 +167,6 @@ plus a little extra, because the Earth rotates while the ISS goes around.
       elevations
 - [x] Restructure as a `PassFinder` class that processes one sample at a time,
       with unit tests
-- [ ] Report a pass that is still in progress when the data ends
+- [x] Report a pass that is still in progress when the data ends
 - [ ] Propagate the orbit from a TLE using SGP4, so the program works end to end
       from published orbital data

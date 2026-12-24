@@ -58,6 +58,26 @@ void testTwoPasses() {
 
 }
 
+void testDataEndsMidPass() {
+    PassFinder finder(10);
+    assert(finder.addSample("t1", 5) == false);
+    assert(finder.addSample("t2", 12) == false);
+    assert(finder.addSample("t3", 20) == false);
+
+    assert(finder.finish() == true);     // no more data, but a pass was still going
+
+    Pass p = finder.getLastPass();
+
+    assert(finder.finish() == false);     // called again, with nothing left to report
+
+    assert(p.start == "t2");
+    assert(p.end == "t3");
+    assert(p.maxElevation == 20);
+    assert(p.minutes == 1.0);
+
+
+}
+
 int main() {
     testOnePass();
     testNoPass();

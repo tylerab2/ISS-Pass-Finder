@@ -22,6 +22,13 @@ double rx, ry, rz;
 double Range, dotProduct, elevation;
 };
 
+void printPass(Pass p) {
+    cout << "Pass start: " << p.start << endl;
+    cout << "Pass end: " << p.end << endl;
+    cout << "Max elevation in pass: " << p.maxElevation << endl;
+    cout << "Pass duration: " << p.minutes << " min" << endl << endl;
+};
+
 
 int main () {
 
@@ -93,16 +100,16 @@ int main () {
         a.elevation = asin(a.dotProduct/a.Range) * (180/pi);
 
         if(finder.addSample(a.time, a.elevation)) {
-            Pass p = finder.getLastPass();
-            cout << "Pass start: " << p.start << endl;
-            cout << "Pass end: " << p.end << endl;
-            cout << "Max elevation in pass: " << p.maxElevation << endl;
-            cout << "Pass duration: " << p.minutes << " min" << endl << endl;
+            printPass(finder.getLastPass());
             passCounter++;
         }
 
     }
 
+    if (finder.finish()) {                             // once, after the loop
+        printPass(finder.getLastPass());
+        passCounter++;
+    }
 
     if (passCounter == 0) {
         cout << "No passes were found" << endl;
