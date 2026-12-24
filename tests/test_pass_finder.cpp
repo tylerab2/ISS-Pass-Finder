@@ -1,4 +1,4 @@
-#include "PassFinder.h"
+#include "../src/PassFinder.h"
 #include <cassert>
 #include <iostream>
 using namespace std;

@@ -8,11 +8,11 @@ There are two versions:
 
 | Program | Input | What it does |
 | --- | --- | --- |
-| `main.cpp` | `iss_elevations.txt` | Finds passes from elevations that are already calculated |
-| `compute_elevations.cpp` | `iss_positions.txt` | Calculates each elevation from the ISS's raw x, y, z position, then finds the passes using the `PassFinder` class |
+| `src/main.cpp` | `data/iss_elevations.txt` | Finds passes from elevations that are already calculated |
+| `src/compute_elevations.cpp` | `data/iss_positions.txt` | Calculates each elevation from the ISS's raw x, y, z position, then finds the passes using the `PassFinder` class |
 
-`PassFinder.h` and `PassFinder.cpp` hold the pass-finding class, and
-`test_pass_finder.cpp` holds its unit tests.
+`src/PassFinder.h` and `src/PassFinder.cpp` hold the pass-finding class, and
+`tests/test_pass_finder.cpp` holds its unit tests.
 
 Both data files cover the same 24 hours, June 5–6, 2019 (Eastern time), with one sample
 every 30 seconds. The data was generated from a real ISS orbital element set using the
@@ -20,7 +20,7 @@ SGP4 orbit model.
 
 ## Example output
 
-From `compute_elevations.cpp`:
+From `src/compute_elevations.cpp`:
 
 ```
 Please input the minimum elevation the ISS needs to be at for it to be counted as a pass: 10
@@ -47,39 +47,47 @@ Pass duration: 6.50 min
 
 ## How to run
 
-Keep the `.txt` data files in the same folder as the code. `compute_elevations.cpp`
-needs a compiler that supports C++20.
+Run every command from the project folder, because the programs look for their data files
+in `data/`. `src/compute_elevations.cpp` needs a compiler that supports C++20.
+
+First, make a folder for the compiled programs (only needed once):
 
 ```
-g++ -Wall -std=c++20 compute_elevations.cpp PassFinder.cpp -o elevations
-./elevations          # Windows PowerShell: .\elevations
+mkdir build
+```
 
-g++ -Wall main.cpp -o main
-./main                # Windows PowerShell: .\main
+Then build and run:
+
+```
+g++ -Wall -std=c++20 src/compute_elevations.cpp src/PassFinder.cpp -o build/elevations
+./build/elevations    # Windows PowerShell: .\build\elevations
+
+g++ -Wall src/main.cpp -o build/main
+./build/main          # Windows PowerShell: .\build\main
 ```
 
 To run the unit tests:
 
 ```
-g++ -Wall -std=c++20 test_pass_finder.cpp PassFinder.cpp -o tests
-./tests               # Windows PowerShell: .\tests
+g++ -Wall -std=c++20 tests/test_pass_finder.cpp src/PassFinder.cpp -o build/tests
+./build/tests         # Windows PowerShell: .\build\tests
 ```
 
-`main.cpp` and `compute_elevations.cpp` both ask for a minimum elevation from 0 to 90 degrees. 10 is a good default.
+`src/main.cpp` and `src/compute_elevations.cpp` both ask for a minimum elevation from 0 to 90 degrees. 10 is a good default.
 
 ## How it works
 
 ### 1. Read the data
 
 Each line is a date, a time, and either an elevation in degrees or an x, y, z position
-in kilometers, stored in a `Sample` struct. `main.cpp` keeps every sample in a
-`std::vector<Sample>`. `compute_elevations.cpp` handles one sample at a time, so it
+in kilometers, stored in a `Sample` struct. `src/main.cpp` keeps every sample in a
+`std::vector<Sample>`. `src/compute_elevations.cpp` handles one sample at a time, so it
 doesn't need to keep them all in memory.
 
 Positions are measured from the center of the Earth, on axes that rotate with it:
 x points to 0° latitude, 0° longitude; y to 0° latitude, 90° East; z to the North Pole.
 
-### 2. Calculate the elevation (`compute_elevations.cpp`)
+### 2. Calculate the elevation (`src/compute_elevations.cpp`)
 
 1. **Find the observer's "up" direction** from their latitude and longitude:
 
@@ -113,14 +121,14 @@ Each sample is compared against that state:
 Times are accurate to the 30-second sample spacing. The end time is the first sample
 back below the minimum.
 
-In `compute_elevations.cpp`, this logic lives in the `PassFinder` class. `addSample()`
+In `src/compute_elevations.cpp`, this logic lives in the `PassFinder` class. `addSample()`
 takes one time and elevation and returns `true` when a pass has just ended, and
 `getLastPass()` returns that pass. The class does no printing or file reading, so it can
 be tested on its own and could run on live data.
 
 ## Tests
 
-`test_pass_finder.cpp` feeds `PassFinder` made-up elevations with a 10° minimum:
+`tests/test_pass_finder.cpp` feeds `PassFinder` made-up elevations with a 10° minimum:
 
 | Elevations | Checks that |
 | --- | --- |
